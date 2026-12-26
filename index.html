@@ -105,11 +105,11 @@
   </section>
 
   <dl class="note" aria-label="Totals">
-    <div class="row sum"><dt>Food, original price</dt><dd id="out-food"></dd></div>
+    <div class="row sum"><dt>Subtotal</dt><dd id="out-food"></dd></div>
     <div class="row sum"><dt id="label-tax"></dt><dd id="out-tax"></dd></div>
-    <div class="row sum strong"><dt>Food + tax</dt><dd id="out-taxed"></dd></div>
+    <div class="row sum strong"><dt>Subtotal + tax</dt><dd id="out-taxed"></dd></div>
     <div class="row sum"><dt id="label-tip"></dt><dd id="out-tip"></dd></div>
-    <div class="row total"><dt>Total with tip</dt><dd id="out-total"></dd></div>
+    <div class="row total"><dt>Total</dt><dd id="out-total"></dd></div>
   </dl>
 </main>
 
@@ -163,7 +163,7 @@
     const tax = percentOf(food, bill.tax);
     const tip = percentOf(food, bill.tip); // tip is on the original price, before tax
     $('label-tax').textContent = `Tax (${parseFloat(bill.tax) || 0}%)`;
-    $('label-tip').textContent = `Tip (${parseFloat(bill.tip) || 0}% of food)`;
+    $('label-tip').textContent = `Tip (${parseFloat(bill.tip) || 0}% of subtotal)`;
     $('out-food').textContent = money(food);
     $('out-tax').textContent = money(tax);
     $('out-taxed').textContent = money(food + tax);

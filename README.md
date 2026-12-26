@@ -1,4 +1,4 @@
-# Dinner Bill
+# Restaurant Bill
 
 A small tax and tip calculator for dining out, made for iPhone.
 

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Restaurant Bill</title>
+<title>Bill &amp; Tip</title>
 <meta name="description" content="Work out tax and tip when dining out.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<meta name="apple-mobile-web-app-title" content="Restaurant Bill">
+<meta name="apple-mobile-web-app-title" content="Bill &amp; Tip">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <style>
@@ -33,7 +33,7 @@
     padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 16px)
              calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 16px);
   }
-  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  header { margin: 4px 0 10px; }
   h1 { font-size: 30px; line-height: 1.2; letter-spacing: -.02em; margin: 0 4px; }
   button, input { font: inherit; color: inherit; }
   button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }
@@ -80,13 +80,12 @@
 <body>
 <main>
   <header>
-    <h1>Restaurant Bill</h1>
-    <button class="text-button" id="reset" type="button">New bill</button>
+    <h1>Bill &amp; Tip</h1>
   </header>
 
-  <section class="note" aria-label="Dishes">
+  <section class="note" aria-label="Items">
     <div id="dishes"></div>
-    <div><button class="text-button" id="add" type="button">+ Add dish</button></div>
+    <div><button class="text-button" id="add" type="button">+ Add Item</button></div>
   </section>
 
   <section class="note" aria-label="Tax and tip rates">
@@ -109,7 +108,7 @@
     <div class="row sum"><dt id="label-tax"></dt><dd id="out-tax"></dd></div>
     <div class="row sum strong"><dt>Total</dt><dd id="out-taxed"></dd></div>
     <div class="row sum"><dt id="label-tip"></dt><dd id="out-tip"></dd></div>
-    <div class="row total"><dt>Total</dt><dd id="out-total"></dd></div>
+    <div class="row total"><dt>Grand Total</dt><dd id="out-total"></dd></div>
   </dl>
 </main>
 
@@ -188,8 +187,8 @@
       const row = $('dish').content.firstElementChild.cloneNode(true);
       const price = row.querySelector('.dish-price');
       const remove = row.querySelector('.remove');
-      row.querySelector('.dish-label').textContent = `Dish ${i + 1}`;
-      remove.setAttribute('aria-label', `Remove dish ${i + 1}`);
+      row.querySelector('.dish-label').textContent = `Item ${i + 1}`;
+      remove.setAttribute('aria-label', `Remove item ${i + 1}`);
       price.value = dish.price = twoPlaces(dish.price);
       bindNumber(price, v => dish.price = v);
       // Wait until typing is finished so the cursor does not jump.
@@ -219,11 +218,6 @@
     bill.dishes.push(blank());
     render();
     $('dishes').lastElementChild.querySelector('.dish-price').focus();
-  });
-  $('reset').addEventListener('click', () => {
-    if (bill.dishes.some(d => d.price) && !confirm('Clear this bill and start a new one?')) return;
-    bill = fresh();
-    render();
   });
   render();
 </script>

@@ -154,6 +154,8 @@
   const percentOf = (amount, rate) => Math.round(amount * Math.round((parseFloat(rate) || 0) * 1000) / 100000);
   const money = c => (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
+  const twoPlaces = text => text ? (cents(text) / 100).toFixed(2) : '';
+
   let bill = load();
 
   function update() {
@@ -188,8 +190,13 @@
       const remove = row.querySelector('.remove');
       row.querySelector('.dish-label').textContent = `Dish ${i + 1}`;
       remove.setAttribute('aria-label', `Remove dish ${i + 1}`);
-      price.value = dish.price;
+      price.value = dish.price = twoPlaces(dish.price);
       bindNumber(price, v => dish.price = v);
+      // Wait until typing is finished so the cursor does not jump.
+      price.addEventListener('blur', () => {
+        price.value = dish.price = twoPlaces(dish.price);
+        update();
+      });
       remove.addEventListener('click', () => {
         bill.dishes.splice(i, 1);
         if (!bill.dishes.length) bill.dishes.push(blank());

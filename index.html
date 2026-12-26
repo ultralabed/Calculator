@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dinner Bill</title>
+<meta name="description" content="Work out tax and tip when dining out.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Dinner Bill">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+  :root {
+    --page: #f2f2f7; --note: #fff; --ink: #1c1c1e; --soft: #6a6a70; --line: #e3e3e8;
+    --accent: #8f6200; --marker: #ffd84d; --on-marker: #2b2000; --field: #f2f2f7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #000; --note: #1c1c1e; --ink: #f5f5f7; --soft: #a1a1a8; --line: #38383b;
+      --accent: #ffd60a; --marker: #ffd60a; --field: #2c2c2e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 17px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  main {
+    max-width: 480px; margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 16px)
+             calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 16px);
+  }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  h1 { font-size: 30px; line-height: 1.2; letter-spacing: -.02em; margin: 0 4px; }
+  button, input { font: inherit; color: inherit; }
+  button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+  .text-button { color: var(--accent); min-height: 44px; padding: 0 4px; font-weight: 600; }
+  #add { padding-left: 0; }
+  .note { background: var(--note); border-radius: 16px; padding: 0 16px; margin-bottom: 12px; }
+  .note > * + *, #dishes > * + * { border-top: 1px solid var(--line); }
+  .row { display: flex; align-items: center; justify-content: space-between; min-height: 48px; gap: 8px; }
+
+  input { border: 0; background: none; border-radius: 8px; min-width: 0; height: 44px; padding: 0; outline: 0; }
+  input::placeholder { color: var(--soft); opacity: 1; }
+  .dish { flex: 1; display: flex; align-items: center; justify-content: space-between; }
+  .money, .percent {
+    display: flex; align-items: center; background: var(--field); border-radius: 10px;
+    padding: 0 10px; height: 38px; color: var(--soft);
+  }
+  .money input, .percent input { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .money input { width: 76px; }
+  .percent input { width: 52px; margin-right: 3px; }
+  .money:focus-within, .percent:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  .remove { width: 44px; height: 44px; margin-right: -14px; color: var(--soft); font-size: 22px; line-height: 1; flex: none; }
+
+  .tip-tools { display: flex; align-items: center; gap: 8px; }
+  .chip { height: 44px; padding: 0; }
+  .chip span { display: block; padding: 8px 12px; border-radius: 19px; background: var(--field); font-weight: 600; }
+  .chip[aria-pressed="true"] span { background: var(--marker); color: var(--on-marker); }
+
+  dl { margin: 0; }
+  .row dt { color: var(--soft); }
+  dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
+  .sum { min-height: 40px; }
+  .strong dt { color: var(--ink); }
+  .strong { font-weight: 600; }
+  .total {
+    margin: 0 -16px; padding: 12px 16px; background: var(--marker); color: var(--on-marker);
+    border-radius: 0 0 16px 16px; font-weight: 700;
+  }
+  .note > .total { border-top: 0; }
+  .total dt { color: inherit; }
+  .total dd { font-size: 32px; line-height: 1.1; letter-spacing: -.02em; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Dinner Bill</h1>
+    <button class="text-button" id="reset" type="button">New bill</button>
+  </header>
+
+  <section class="note" aria-label="Dishes">
+    <div id="dishes"></div>
+    <div><button class="text-button" id="add" type="button">+ Add dish</button></div>
+  </section>
+
+  <section class="note" aria-label="Tax and tip rates">
+    <div class="row">
+      <label for="tax">Tax</label>
+      <span class="percent"><input id="tax" inputmode="decimal" autocomplete="off" maxlength="6">%</span>
+    </div>
+    <div class="row">
+      <label for="tip">Tip</label>
+      <div class="tip-tools">
+        <button class="chip" type="button" data-tip="15"><span>15%</span></button>
+        <button class="chip" type="button" data-tip="20"><span>20%</span></button>
+        <span class="percent"><input id="tip" inputmode="decimal" autocomplete="off" maxlength="6">%</span>
+      </div>
+    </div>
+  </section>
+
+  <dl class="note" aria-label="Totals">
+    <div class="row sum"><dt>Food, original price</dt><dd id="out-food"></dd></div>
+    <div class="row sum"><dt id="label-tax"></dt><dd id="out-tax"></dd></div>
+    <div class="row sum strong"><dt>Food + tax</dt><dd id="out-taxed"></dd></div>
+    <div class="row sum"><dt id="label-tip"></dt><dd id="out-tip"></dd></div>
+    <div class="row total"><dt>Total with tip</dt><dd id="out-total"></dd></div>
+  </dl>
+</main>
+
+<template id="dish">
+  <div class="row">
+    <label class="dish">
+      <span class="dish-label"></span>
+      <span class="money">$<input class="dish-price" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="9"></span>
+    </label>
+    <button class="remove" type="button">×</button>
+  </div>
+</template>
+
+<script>
+  const KEY = 'dinner-bill';
+  const $ = id => document.getElementById(id);
+  const blank = () => ({ price: '' });
+  const fresh = () => ({ dishes: [blank(), blank()], tax: '8.25', tip: '15' });
+
+  // Keep the bill if Safari reloads the page mid-meal.
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.dishes) && s.dishes.length) return s;
+    } catch {}
+    return fresh();
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(bill)); } catch {}
+  }
+
+  // Digits and one decimal point only; some keypads type a comma for the point.
+  function clean(text) {
+    let t = text.trim();
+    t = /,\d{3}/.test(t) ? t.replace(/,/g, '') : t.replace(/,/g, '.');
+    const [whole, ...rest] = t.replace(/[^\d.]/g, '').split('.');
+    return rest.length ? whole + '.' + rest.join('') : whole;
+  }
+
+  // Whole cents and thousandths of a percent avoid decimal rounding surprises.
+  const cents = text => Math.round((parseFloat(text) || 0) * 100);
+  const percentOf = (amount, rate) => Math.round(amount * Math.round((parseFloat(rate) || 0) * 1000) / 100000);
+  const money = c => (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+
+  let bill = load();
+
+  function update() {
+    const food = bill.dishes.reduce((sum, d) => sum + cents(d.price), 0);
+    const tax = percentOf(food, bill.tax);
+    const tip = percentOf(food, bill.tip); // tip is on the original price, before tax
+    $('label-tax').textContent = `Tax (${parseFloat(bill.tax) || 0}%)`;
+    $('label-tip').textContent = `Tip (${parseFloat(bill.tip) || 0}% of food)`;
+    $('out-food').textContent = money(food);
+    $('out-tax').textContent = money(tax);
+    $('out-taxed').textContent = money(food + tax);
+    $('out-tip').textContent = money(tip);
+    $('out-total').textContent = money(food + tax + tip);
+    document.querySelectorAll('[data-tip]').forEach(b =>
+      b.setAttribute('aria-pressed', parseFloat(bill.tip) === Number(b.dataset.tip)));
+    save();
+  }
+
+  function bindNumber(input, set) {
+    input.addEventListener('input', () => {
+      const value = clean(input.value);
+      if (value !== input.value) input.value = value;
+      set(value);
+      update();
+    });
+  }
+
+  function render() {
+    $('dishes').replaceChildren(...bill.dishes.map((dish, i) => {
+      const row = $('dish').content.firstElementChild.cloneNode(true);
+      const price = row.querySelector('.dish-price');
+      const remove = row.querySelector('.remove');
+      row.querySelector('.dish-label').textContent = `Dish ${i + 1}`;
+      remove.setAttribute('aria-label', `Remove dish ${i + 1}`);
+      price.value = dish.price;
+      bindNumber(price, v => dish.price = v);
+      remove.addEventListener('click', () => {
+        bill.dishes.splice(i, 1);
+        if (!bill.dishes.length) bill.dishes.push(blank());
+        render();
+      });
+      return row;
+    }));
+    $('tax').value = bill.tax;
+    $('tip').value = bill.tip;
+    update();
+  }
+
+  bindNumber($('tax'), v => bill.tax = v);
+  bindNumber($('tip'), v => bill.tip = v);
+  document.querySelectorAll('[data-tip]').forEach(b => b.addEventListener('click', () => {
+    bill.tip = $('tip').value = b.dataset.tip;
+    update();
+  }));
+  $('add').addEventListener('click', () => {
+    bill.dishes.push(blank());
+    render();
+    $('dishes').lastElementChild.querySelector('.dish-price').focus();
+  });
+  $('reset').addEventListener('click', () => {
+    if (bill.dishes.some(d => d.price) && !confirm('Clear this bill and start a new one?')) return;
+    bill = fresh();
+    render();
+  });
+  render();
+</script>
+</body>
+</html>

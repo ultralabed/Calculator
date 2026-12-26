@@ -66,6 +66,7 @@
   .row dt { color: var(--soft); }
   dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
   .sum { min-height: 40px; }
+  .sum .money { height: 34px; margin-right: -10px; } /* digits line up with the other amounts */
   .strong dt { color: var(--ink); }
   .strong { font-weight: 600; }
   .total {
@@ -105,7 +106,7 @@
 
   <dl class="note" aria-label="Totals">
     <div class="row sum"><dt>Subtotal</dt><dd id="out-food"></dd></div>
-    <div class="row sum"><dt>Tax</dt><dd id="out-tax"></dd></div>
+    <div class="row sum"><dt><label for="tax-amount">Tax</label></dt><dd class="money">$<input id="tax-amount" inputmode="decimal" autocomplete="off" maxlength="9"></dd></div>
     <div class="row sum strong"><dt>Total</dt><dd id="out-taxed"></dd></div>
     <div class="row sum"><dt>Tip</dt><dd id="out-tip"></dd></div>
     <div class="row total"><dt>Grand Total</dt><dd id="out-total"></dd></div>
@@ -157,12 +158,14 @@
 
   let bill = load();
 
-  function update() {
+  function update(typingTax = false) {
     const food = bill.dishes.reduce((sum, d) => sum + cents(d.price), 0);
-    const tax = percentOf(food, bill.tax);
+    // A tax amount typed by hand only holds while the item prices stay the same.
+    if (bill.taxAmount && bill.taxFood !== food) bill.taxAmount = '';
+    const tax = bill.taxAmount ? cents(bill.taxAmount) : percentOf(food, bill.tax);
     const tip = percentOf(food, bill.tip); // tip is on the original price, before tax
     $('out-food').textContent = money(food);
-    $('out-tax').textContent = money(tax);
+    if (!typingTax) $('tax-amount').value = (tax / 100).toFixed(2);
     $('out-taxed').textContent = money(food + tax);
     $('out-tip').textContent = money(tip);
     $('out-total').textContent = money(food + tax + tip);
@@ -206,7 +209,15 @@
     update();
   }
 
-  bindNumber($('tax'), v => bill.tax = v);
+  bindNumber($('tax'), v => { bill.tax = v; bill.taxAmount = ''; });
+  $('tax-amount').addEventListener('input', e => {
+    const value = clean(e.target.value);
+    if (value !== e.target.value) e.target.value = value;
+    bill.taxAmount = value; // left empty, the tax goes back to the percentage
+    bill.taxFood = bill.dishes.reduce((sum, d) => sum + cents(d.price), 0);
+    update(true);
+  });
+  $('tax-amount').addEventListener('blur', () => update());
   bindNumber($('tip'), v => bill.tip = v);
   document.querySelectorAll('[data-tip]').forEach(b => b.addEventListener('click', () => {
     bill.tip = $('tip').value = b.dataset.tip;
